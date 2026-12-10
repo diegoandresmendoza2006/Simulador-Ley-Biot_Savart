@@ -1,0 +1,580 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Simulador de la ley de Biot-Savart</title>
+<meta name="claude:search" content="Simulador interactivo de la ley de Biot-Savart para calcular el campo magnético producido por corrientes: alambre recto, dos alambres, espira, solenoide, segmento finito y arco. Se arrastra una sonda, se ven mapas de color, vectores y líneas de campo, y se construye B sumando elementos dB paso a paso. Incluye teoría y guía de uso en español.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: laboratorio de física, claro y didáctico, preciso como un manual.
+   IDEA: banco de pruebas con limaduras de hierro alrededor de un cable de cobre.
+   PICTURE: el lienzo del campo, grande, con la sonda y las corrientes en movimiento.
+   COLOUR y TYPE: papel blanco, tinta grafito, cobre como acento, azul acero para B. Manrope + JetBrains Mono para cifras.
+   LAYOUT: controles | lienzo | mediciones; se apila en pantallas angostas. */
+:root{color-scheme:light dark;--bg:light-dark(#f6f5f2,#111316);--card:light-dark(#ffffff,#1a1d22);--ink:light-dark(#15181c,#e9e7e2);--mute:light-dark(#5d636b,#9aa1aa);--line:light-dark(#e2dfd8,#2b3038);--cu:#c8641e;--cu2:light-dark(#fbe9db,#3a2414);--b:light-dark(#1f5fbf,#6aa6ff);--ok:light-dark(#1d7f4e,#4fd18e);--warn:#c0392b}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Manrope,system-ui,sans-serif;overflow-x:clip}
+.mono{font-family:"JetBrains Mono",ui-monospace,monospace}
+button,input,select{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--cu);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+header{display:flex;flex-wrap:wrap;align-items:center;gap:12px 24px;padding:14px max(2vw,14px);border-bottom:1px solid var(--line);background:var(--card);position:sticky;top:0;z-index:20}
+.brand{display:flex;align-items:center;gap:12px;margin-right:auto}
+.brand h1{font-size:20px;line-height:1.1;margin:0;font-weight:800}
+.brand small{display:block;color:var(--mute);font-size:13px;font-weight:600}
+.tabs{display:flex;gap:4px;background:var(--bg);padding:4px;border-radius:12px;border:1px solid var(--line)}
+.tabs button{border:0;background:none;padding:9px 16px;border-radius:9px;cursor:pointer;font-weight:700;font-size:15px;min-height:40px;color:var(--mute)}
+.tabs button.on{background:var(--card);color:var(--ink);box-shadow:0 1px 3px #0002}
+.tourbtn{border:1px solid var(--cu);background:var(--cu2);color:var(--cu);font-weight:700;border-radius:10px;padding:9px 14px;cursor:pointer;min-height:40px}
+</style>
+<header>
+  <div class="brand">
+    <svg width="40" height="40" viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="18" fill="none" stroke="var(--b)" stroke-width="2" stroke-dasharray="4 3"/><circle cx="20" cy="20" r="11" fill="none" stroke="var(--b)" stroke-width="2" opacity=".6"/><circle cx="20" cy="20" r="5" fill="var(--cu)"/><circle cx="20" cy="20" r="1.8" fill="#fff"/></svg>
+    <div><h1>Ley de Biot-Savart</h1><small>Simulador del campo magnético de corrientes</small></div>
+  </div>
+  <nav class="tabs" role="tablist">
+    <button class="on" data-tab="sim">Simulador</button>
+    <button data-tab="teoria">Teoría</button>
+    <button data-tab="guia">Guía de uso</button>
+  </nav>
+  <button class="tourbtn" id="tourBtn">Recorrido rápido</button>
+</header>
+
+<style>
+.tab{display:none}.tab.on{display:block}
+#sim.on{display:grid;grid-template-columns:300px minmax(0,1fr) 330px;gap:14px;padding:14px max(1.4vw,12px);align-items:start}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px}
+.panel h2{font-size:13px;margin:4px 0 10px;color:var(--mute);font-weight:800;letter-spacing:.02em;display:flex;align-items:center;gap:6px}
+.sec{margin-bottom:16px}
+.cfgs{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.cfg{border:1px solid var(--line);background:var(--bg);border-radius:12px;padding:8px 6px;cursor:pointer;text-align:center;font-size:13px;font-weight:700;min-height:74px;display:flex;flex-direction:column;align-items:center;gap:4px;justify-content:center}
+.cfg svg{width:44px;height:30px}
+.cfg.on{border-color:var(--cu);background:var(--cu2);color:var(--cu)}
+.row{margin:10px 0}
+.row label{display:flex;justify-content:space-between;align-items:center;font-size:14px;font-weight:600;gap:6px}
+.row output{font-family:"JetBrains Mono",monospace;font-size:13px;background:var(--bg);border:1px solid var(--line);padding:1px 7px;border-radius:6px;white-space:nowrap}
+input[type=range]{width:100%;accent-color:var(--cu);height:28px}
+.q{display:inline-grid;place-items:center;width:18px;height:18px;border-radius:50%;background:var(--line);color:var(--mute);font-size:11px;font-weight:800;cursor:help;position:relative;flex:none}
+.q:hover::after,.q:focus::after{content:attr(data-tip);position:absolute;left:50%;top:22px;transform:translateX(-50%);width:230px;background:var(--ink);color:var(--bg);font-weight:500;font-size:12.5px;line-height:1.4;padding:8px 10px;border-radius:8px;z-index:50;white-space:normal;text-align:left}
+.tg{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:7px 0;font-size:14px;font-weight:600;border-bottom:1px dashed var(--line)}
+.tg span{display:flex;align-items:center;gap:6px}
+.sw{appearance:none;width:40px;height:22px;border-radius:20px;background:var(--line);position:relative;cursor:pointer;flex:none;transition:.2s}
+.sw::after{content:"";position:absolute;width:18px;height:18px;border-radius:50%;background:#fff;top:2px;left:2px;transition:.2s;box-shadow:0 1px 2px #0003}
+.sw:checked{background:var(--cu)}.sw:checked::after{left:20px}
+.btns{display:grid;gap:6px;margin-top:10px}
+.btn{border:1px solid var(--line);background:var(--bg);border-radius:10px;padding:9px 12px;cursor:pointer;font-weight:700;font-size:14px;min-height:42px;text-align:left}
+.btn.pri{background:var(--cu);border-color:var(--cu);color:#fff}
+.stage{position:relative;background:var(--card);border:1px solid var(--line);border-radius:16px;overflow:hidden;height:min(64vh,620px);min-height:400px;touch-action:none}
+.stage canvas{position:absolute;inset:0;width:100%;height:100%;cursor:crosshair}
+.stage .badge{position:absolute;left:12px;top:12px;background:color-mix(in srgb,var(--card) 88%,transparent);border:1px solid var(--line);padding:6px 10px;border-radius:10px;font-size:13px;font-weight:700;pointer-events:none;max-width:70%}
+.stage .badge b{color:var(--cu)}
+.legend{position:absolute;left:12px;bottom:12px;background:color-mix(in srgb,var(--card) 90%,transparent);border:1px solid var(--line);border-radius:10px;padding:8px 10px;font-size:12px;pointer-events:none;width:220px}
+.legend .bar{height:10px;border-radius:5px;margin:5px 0 3px}
+.legend .lab{display:flex;justify-content:space-between;font-family:"JetBrains Mono",monospace;font-size:11px;color:var(--mute)}
+.hint{position:absolute;right:12px;bottom:12px;font-size:12px;color:var(--mute);background:color-mix(in srgb,var(--card) 90%,transparent);border:1px solid var(--line);border-radius:10px;padding:6px 9px;pointer-events:none;text-align:right}
+#tip{position:absolute;pointer-events:none;background:var(--ink);color:var(--bg);font-size:12px;padding:5px 8px;border-radius:7px;display:none;white-space:nowrap;font-family:"JetBrains Mono",monospace}
+.meas{display:grid;gap:8px}
+.m{background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:9px 11px}
+.m .k{font-size:12px;color:var(--mute);font-weight:700;display:flex;gap:6px;align-items:center}
+.m .v{font-family:"JetBrains Mono",monospace;font-size:20px;font-weight:600;white-space:nowrap}
+.m .s{font-family:"JetBrains Mono",monospace;font-size:12px;color:var(--mute)}
+.m.big .v{font-size:26px;color:var(--b)}
+.formula{font-family:"JetBrains Mono",monospace;font-size:12.5px;line-height:1.6;background:var(--cu2);border-radius:10px;padding:8px 10px;overflow-x:auto}
+.pill{display:inline-block;font-size:11px;font-weight:800;border-radius:20px;padding:1px 8px}
+.pill.ok{background:color-mix(in srgb,var(--ok) 18%,transparent);color:var(--ok)}
+.pill.bad{background:#c0392b22;color:var(--warn)}
+#ex{border-left:4px solid var(--cu)}
+#ex h3{margin:0 0 4px;font-size:16px}
+#ex p{margin:0;font-size:14px;color:var(--mute)}
+#chart{width:100%;height:130px;display:block}
+.center{display:grid;gap:12px}
+.lesson{background:var(--card);border:2px solid var(--cu);border-radius:16px;padding:14px 16px}
+.lhead{display:flex;align-items:center;gap:10px}
+.lhead h2{margin:0;font-size:clamp(18px,2.2vw,22px);line-height:1.15}
+.lnum{background:var(--cu);color:#fff;font-weight:800;border-radius:20px;padding:3px 10px;font-size:13px;white-space:nowrap}
+.ldots{display:flex;gap:5px;margin:8px 0}.ldots i{flex:1;height:5px;border-radius:3px;background:var(--line);cursor:pointer}.ldots i.on{background:var(--cu)}
+.lesson p{margin:4px 0 10px;font-size:16px}
+.lgrid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.lgrid>div{border-radius:12px;padding:10px 12px;font-size:15px;display:flex;flex-direction:column;gap:3px}
+.do{background:var(--cu2)}.see{background:color-mix(in srgb,var(--b) 12%,transparent)}
+.lnav{display:flex;justify-content:space-between;gap:8px;margin-top:10px}
+.lnav .btn{text-align:center}
+details.adv summary{cursor:pointer;font-weight:800;font-size:13px;color:var(--mute);padding:6px 0;min-height:32px}
+.plain p{margin:2px 0 8px;font-size:15.5px}
+.earth{height:12px;background:var(--line);border-radius:6px;overflow:hidden}#eBar{height:100%;background:var(--b);width:0;transition:width .2s}
+@media(max-width:600px){.lgrid{grid-template-columns:1fr}}
+@media(max-width:1180px){#sim.on{grid-template-columns:280px minmax(0,1fr)}#sim .right{grid-column:1/-1}.meas{grid-template-columns:repeat(auto-fit,minmax(240px,1fr))}}
+@media(max-width:760px){#sim.on{grid-template-columns:1fr}.stage{order:-1;height:62vh}}
+</style>
+
+<section id="sim" class="tab on">
+  <aside class="panel" id="leftPanel">
+    <div class="sec" id="cfgSec">
+      <h2>1 · Conductor <span class="q" tabindex="0" data-tip="Elige la forma del alambre por el que circula la corriente. Cada forma es un caso clásico de los libros.">?</span></h2>
+      <div class="cfgs" id="cfgs"></div>
+    </div>
+    <div class="sec" id="params">
+      <h2>2 · Parámetros <span class="q" tabindex="0" data-tip="Ajusta corriente y geometría. Un valor negativo de corriente invierte su sentido.">?</span></h2>
+      <div id="sliders"></div>
+    </div>
+    <div class="sec" id="layers">
+      <details class="adv"><summary>3 · Qué se dibuja (opcional)</summary>
+      <div id="toggles"></div></details>
+      <div class="btns">
+        <button class="btn pri" id="stepBtn">▶ Sumar los dB paso a paso (Espacio)</button>
+        <button class="btn" id="axisBtn">Llevar la sonda al punto clave</button>
+        <button class="btn" id="resetBtn">Restablecer vista y valores (R)</button>
+      </div>
+    </div>
+  </aside>
+
+  <div class="center">
+  <div class="lesson" id="lesson">
+    <div class="lhead"><span class="lnum" id="lNum"></span><h2 id="lT"></h2></div>
+    <div class="ldots" id="lDots"></div>
+    <p id="lX"></p>
+    <div class="lgrid">
+      <div class="do"><b>👉 Haz esto</b><span id="lDo"></span></div>
+      <div class="see"><b>👀 Deberías ver</b><span id="lSee"></span></div>
+    </div>
+    <div class="lnav"><button class="btn" id="lPrev">← Anterior</button><button class="btn pri" id="lNext">Siguiente lección →</button></div>
+  </div>
+  <div class="stage" id="stage">
+    <canvas id="cv"></canvas>
+    <div class="badge" id="badge"></div>
+    <div class="legend" id="legend"></div>
+    <div class="hint">Arrastra la sonda <b style="color:var(--cu)">P</b> · rueda = zoom</div>
+    <div id="tip"></div>
+  </div>
+  </div>
+
+  <aside class="panel right" id="readout">
+    <div class="meas">
+      <div class="m" id="ex"><h3 id="exT"></h3><p id="exB"></p></div>
+      <div class="m plain"><div class="k">En palabras sencillas</div><p id="rdPlain"></p><div class="earth"><div id="eBar"></div></div><div class="s">Barra: el campo en P comparado con el de la Tierra (≈ 50 μT)</div></div>
+      <div class="m"><div class="k">Posición de la sonda P <span class="q" tabindex="0" data-tip="Coordenadas del punto donde se mide el campo. El origen está en el centro del lienzo.">?</span></div><div class="v" id="rdPos"></div><div class="s" id="rdPos2"></div></div>
+      <div class="m big"><div class="k">|B| en P · integración numérica <span class="q" tabindex="0" data-tip="Campo calculado integrando la ley de Biot-Savart con muy alta precisión sobre todo el conductor. Es la referencia del simulador.">?</span></div><div class="v" id="rdB"></div><div class="s" id="rdComp"></div><div class="s" id="rdDir"></div></div>
+      <div class="m"><div class="k">Fórmula del libro <span class="q" tabindex="0" data-tip="Resultado analítico de los textos, evaluado con tus valores. Algunas fórmulas solo valen en el eje o en el centro: usa el botón «Llevar la sonda al punto clave».">?</span></div><div class="formula" id="rdF"></div><div style="margin-top:6px" id="rdErr"></div></div>
+      <details class="m adv" id="sumbox"><summary>Avanzado: suma Σ dB con N trozos</summary><div class="v" id="rdSum" style="font-size:18px"></div><div class="s" id="rdSumE"></div>
+        <canvas id="chart"></canvas><div class="s">Error relativo frente a la integración exacta, según N (escala log).</div></details>
+    </div>
+  </aside>
+</section>
+
+<style>
+.doc{max-width:960px;margin:0 auto;padding:clamp(20px,4vw,48px) max(4vw,16px)}
+.doc h2{font-size:clamp(28px,4vw,40px);line-height:1.08;margin:0 0 12px;text-wrap:balance}
+.doc h3{font-size:22px;margin:34px 0 8px}
+.doc p,.doc li{max-width:70ch}
+.doc .lead{font-size:18px;color:var(--mute)}
+.eq{background:var(--card);border:1px solid var(--line);border-left:4px solid var(--cu);border-radius:12px;padding:16px 18px;margin:14px 0;font-family:"JetBrains Mono",monospace;font-size:clamp(14px,2vw,18px);overflow-x:auto}
+.eq small{display:block;font-family:Manrope,sans-serif;color:var(--mute);font-size:13px;margin-top:6px}
+.terms{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px;margin:14px 0}
+.terms div{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px}
+.terms b{font-family:"JetBrains Mono",monospace;color:var(--cu);font-size:18px}
+.cases{width:100%;border-collapse:collapse;margin:12px 0;background:var(--card);border-radius:12px;overflow:hidden}
+.cases th,.cases td{padding:10px 12px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top;font-size:15px}
+.cases th{background:var(--cu2);font-size:13px}
+.cases td.f{font-family:"JetBrains Mono",monospace;font-size:13.5px;white-space:nowrap}
+.steps{counter-reset:s;list-style:none;padding:0;display:grid;gap:10px}
+.steps li{counter-increment:s;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 14px 12px 54px;position:relative;max-width:none}
+.steps li::before{content:counter(s);position:absolute;left:14px;top:12px;width:28px;height:28px;border-radius:50%;background:var(--cu);color:#fff;display:grid;place-items:center;font-weight:800}
+.exps{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px}
+.exp{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;display:flex;flex-direction:column;gap:8px}
+.exp h4{margin:0;font-size:16px}.exp p{margin:0;font-size:14.5px;color:var(--mute)}
+.exp .btn{margin-top:auto;text-align:center}
+kbd{font-family:"JetBrains Mono",monospace;background:var(--card);border:1px solid var(--line);border-bottom-width:2px;border-radius:6px;padding:1px 6px;font-size:13px}
+.refs{font-size:14px;color:var(--mute)}
+@media(max-width:600px){.cases td.f{white-space:normal}.stack thead{display:none}.stack tr{display:grid;padding-block:8px}.stack td{display:flow-root;border:0;padding:3px 10px;padding-inline-start:8.5em}.stack td::before{content:attr(data-l);float:inline-start;width:8em;margin-inline-start:-8em;font-weight:700;font-size:12px;color:var(--mute)}}
+</style>
+
+<section id="teoria" class="tab doc">
+  <h2>El campo de cada trozo de corriente se suma</h2>
+  <p class="lead">Biot y Savart midieron, poco después del experimento de Oersted (1819), cómo una corriente desvía un imán. Su resultado dice cuánto campo magnético aporta cada pedacito de alambre a un punto del espacio.</p>
+
+  <div class="eq">d<b>B</b> = (μ₀ / 4π) · I d<b>s</b> × r̂ / r²
+    <small>Ley de Biot-Savart (Serway 7ª ed., ec. 30.1; Sears-Zemansky 12ª ed., ec. 28.5; Ohanian, sec. 29.5). El campo total es la integral: <b>B</b> = (μ₀ I / 4π) ∫ d<b>s</b> × r̂ / r²</small>
+  </div>
+
+  <div class="terms">
+    <div><b>μ₀</b><br>Permeabilidad del vacío: 4π × 10⁻⁷ T·m/A.</div>
+    <div><b>I</b><br>Corriente estable en el alambre, en amperes.</div>
+    <div><b>d<span>s</span></b><br>Elemento de longitud del alambre, apunta en el sentido de la corriente.</div>
+    <div><b>r̂ , r</b><br>Vector unitario y distancia desde el elemento d<b>s</b> hasta el punto P.</div>
+  </div>
+
+  <h3>Cuatro observaciones experimentales</h3>
+  <ul>
+    <li>d<b>B</b> es perpendicular a la vez a d<b>s</b> y a r̂ (por eso aparece el producto cruz).</li>
+    <li>|d<b>B</b>| disminuye como 1/r²: el doble de lejos, la cuarta parte del aporte.</li>
+    <li>|d<b>B</b>| es proporcional a I y a la longitud ds.</li>
+    <li>|d<b>B</b>| es proporcional a sen θ, el ángulo entre d<b>s</b> y r̂. Un trozo que apunta directo hacia P (θ = 0) no aporta nada.</li>
+  </ul>
+
+  <h3>Regla de la mano derecha</h3>
+  <p>Apunta el pulgar en el sentido de la corriente: los dedos se curvan en el sentido de las líneas de <b>B</b>. En el simulador, <b>⊙</b> significa «sale de la pantalla hacia ti» y <b>⊗</b> «entra en la pantalla».</p>
+
+  <h3>Los seis casos del simulador</h3>
+  <table class="cases stack">
+    <thead><tr><th>Caso</th><th>Resultado analítico</th><th>Dónde vale</th></tr></thead>
+    <tbody>
+      <tr><td data-l="Caso">Alambre recto infinito</td><td class="f" data-l="Fórmula">B = μ₀ I / (2π r)</td><td data-l="Dónde vale">En todo punto; líneas circulares.</td></tr>
+      <tr><td data-l="Caso">Dos alambres paralelos</td><td class="f" data-l="Fórmula">B = B₁ + B₂ (vectorial)</td><td data-l="Dónde vale">Principio de superposición.</td></tr>
+      <tr><td data-l="Caso">Espira circular</td><td class="f" data-l="Fórmula">Bₓ = μ₀ I R² / [2 (R² + x²)^(3/2)]</td><td data-l="Dónde vale">Solo sobre el eje; en el centro, μ₀I/(2R).</td></tr>
+      <tr><td data-l="Caso">Solenoide finito</td><td class="f" data-l="Fórmula">B = (μ₀ n I / 2)(cos β₁ − cos β₂)</td><td data-l="Dónde vale">Sobre el eje; si es largo, B ≈ μ₀ n I dentro.</td></tr>
+      <tr><td data-l="Caso">Segmento recto finito</td><td class="f" data-l="Fórmula">B = μ₀ I (cos θ₁ − cos θ₂) / (4π a)</td><td data-l="Dónde vale">Cualquier punto del plano; a = distancia perpendicular.</td></tr>
+      <tr><td data-l="Caso">Arco circular</td><td class="f" data-l="Fórmula">B = μ₀ I θ / (4π R)</td><td data-l="Dónde vale">En el centro; θ en radianes.</td></tr>
+    </tbody>
+  </table>
+
+  <h3>Cómo se calcula numéricamente</h3>
+  <p>El simulador divide cada conductor en tramos rectos y usa para cada tramo la solución exacta de la integral de Biot-Savart. Con cientos de tramos el resultado coincide con las fórmulas de los libros a menos de 0,1 %. El cuadro «Suma Σ dB» hace lo mismo que harías a mano: parte el alambre en N elementos, evalúa dB en el centro de cada uno y los suma. Ahí se ve cómo la suma converge a la integral.</p>
+  <p class="refs">Referencias: Serway y Jewett, <i>Física para ciencias e ingeniería</i>, vol. 2, 7ª ed., cap. 30. Young y Freedman (Sears-Zemansky), <i>Física universitaria</i>, vol. 2, 12ª ed., cap. 28. Ohanian y Markert, <i>Physics for Engineers and Scientists</i>, vol. 2, sec. 29.5. Giancoli, <i>Física para ciencias e ingeniería</i>, vol. II, 4ª ed., capítulo de fuentes del campo magnético.</p>
+</section>
+
+<section id="guia" class="tab doc">
+  <h2>Cómo usar el simulador</h2>
+  <p class="lead">La pantalla tiene tres zonas: a la izquierda decides qué conductor y qué ver, en el centro está el lienzo del campo y a la derecha lees los números. Pulsa «Recorrido rápido» arriba para que te lo señale en pantalla.</p>
+
+  <h3>La forma más fácil: las lecciones</h3><p>Encima del lienzo hay una tarjeta naranja con 9 lecciones cortas. Cada una prepara el simulador sola, explica una idea con palabras sencillas, te dice <b>qué hacer</b> y <b>qué deberías ver</b>. Solo lee, haz lo que dice y pulsa «Siguiente lección».</p><h3>Paso a paso por tu cuenta</h3>
+  <ol class="steps">
+    <li><b>Elige el conductor</b> en «1 · Conductor». Cada tarjeta dibuja su forma: alambre infinito, dos alambres, espira, solenoide, segmento y arco.</li>
+    <li><b>Ajusta los parámetros</b> en «2 · Parámetros». Arrastra cada deslizador; el valor aparece a la derecha. Pasa el ratón sobre el círculo <b>?</b> para ver qué hace. Una corriente negativa invierte el sentido.</li>
+    <li><b>Mueve la sonda P</b>. Es el punto de cobre con cruz en el lienzo: arrástrala o haz clic donde quieras medir. La flecha azul que sale de ella es el vector <b>B</b> en ese punto.</li>
+    <li><b>Lee los resultados</b> a la derecha: posición, |B| y componentes, la fórmula del libro con tus números y la diferencia entre ambas (etiqueta verde si coinciden).</li>
+    <li><b>Construye B tú mismo</b>: activa «Elementos dB» y pulsa «Sumar los dB paso a paso». Verás cada trozo d<b>s</b>, su vector r hacia P y la cadena de flechas d<b>B</b> que, punta con cola, forma el campo total.</li>
+    <li><b>Prueba la convergencia</b>: baja «Elementos N» a 4 y súbelo. La gráfica de la derecha muestra cómo el error cae al aumentar N.</li>
+  </ol>
+
+  <h3>Qué significa cada capa del lienzo</h3>
+  <table class="cases stack">
+    <thead><tr><th>Capa</th><th>Qué muestra</th><th>Cómo leerla</th></tr></thead>
+    <tbody>
+      <tr><td data-l="Capa">Mapa de intensidad</td><td data-l="Qué muestra">|B| en cada punto del plano, en escala logarítmica.</td><td data-l="Cómo leerla">Claro = campo fuerte, oscuro = débil. En el segmento y el arco: naranja = ⊙ sale, azul = ⊗ entra.</td></tr>
+      <tr><td data-l="Capa">Vectores</td><td data-l="Qué muestra">Flechas de dirección de B en una rejilla.</td><td data-l="Cómo leerla">La longitud crece con |B| (escala log). Si B es perpendicular a la pantalla se dibujan ⊙ y ⊗.</td></tr>
+      <tr><td data-l="Capa">Líneas de campo</td><td data-l="Qué muestra">Curvas tangentes a B en cada punto.</td><td data-l="Cómo leerla">Siempre son cerradas. Con «Flujo animado» los trazos avanzan en el sentido de B.</td></tr>
+      <tr><td data-l="Capa">Corriente</td><td data-l="Qué muestra">Puntos de cobre moviéndose por el alambre.</td><td data-l="Cómo leerla">Avanzan en el sentido de I. Las partes tenues están detrás de la pantalla.</td></tr>
+      <tr><td data-l="Capa">Elementos dB</td><td data-l="Qué muestra">Los N trozos d<b>s</b> y sus aportes d<b>B</b> en P.</td><td data-l="Cómo leerla">Más intenso = aporta más. En P, la cadena de flechas es la suma vectorial.</td></tr>
+    </tbody>
+  </table>
+
+  <h3>Atajos de teclado</h3>
+  <p><kbd>H</kbd> mapa · <kbd>V</kbd> vectores · <kbd>L</kbd> líneas · <kbd>F</kbd> flujo · <kbd>D</kbd> elementos dB · <kbd>Espacio</kbd> suma paso a paso · <kbd>R</kbd> restablecer · <kbd>1</kbd>–<kbd>6</kbd> cambiar de conductor · rueda del ratón = zoom.</p>
+
+  <h3>Experimentos guiados</h3>
+  <div class="exps" id="exps"></div>
+</section>
+
+<style>
+#tour{position:fixed;inset:0;z-index:100;display:none}
+#tour .hole{position:absolute;border-radius:14px;box-shadow:0 0 0 9999px #000a;outline:3px solid var(--cu);transition:.25s}
+#tour .bub{position:absolute;background:var(--card);color:var(--ink);border-radius:14px;padding:14px 16px;width:min(330px,90vw);box-shadow:0 10px 30px #0005}
+#tour .bub p{margin:0 0 10px;font-size:15px}
+#tour .bub div{display:flex;gap:8px;justify-content:flex-end}
+</style>
+<div id="tour"><div class="hole"></div><div class="bub"><p></p><div><button class="btn" id="tSkip">Cerrar</button><button class="btn pri" id="tNext">Siguiente</button></div></div></div>
+
+<script>
+{
+const MU0=4e-7*Math.PI, PX=0.32, PY=0.2, WL=100, WLE=0.25;
+const $=s=>document.querySelector(s);
+const CFG={
+ wire:{n:'Alambre infinito',plane:'in',sl:['I'],icon:'<circle cx="22" cy="15" r="7" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="22" cy="15" r="2.2" fill="currentColor"/>',
+  t:'Alambre recto infinito',d:'La corriente sale (⊙) o entra (⊗) de la pantalla. Las líneas de B son circunferencias: pulgar en el sentido de I, los dedos marcan B. |B| cae como 1/r: si duplicas la distancia de la sonda, el campo se reduce a la mitad.'},
+ two:{n:'Dos alambres',plane:'in',sl:['I','I2','d'],icon:'<circle cx="12" cy="15" r="6" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="15" r="2" fill="currentColor"/><circle cx="32" cy="15" r="6" fill="none" stroke="currentColor" stroke-width="2"/><path d="M29 12l6 6M35 12l-6 6" stroke="currentColor" stroke-width="2"/>',
+  t:'Dos alambres paralelos',d:'Superposición: el campo total es la suma vectorial de los dos. Con corrientes en el mismo sentido, entre los alambres los campos se oponen y aparece un punto de campo nulo (zona oscura). Con sentidos opuestos, entre ellos se refuerzan.'},
+ loop:{n:'Espira',plane:'in',sl:['I','R'],icon:'<ellipse cx="22" cy="15" rx="6" ry="12" fill="none" stroke="currentColor" stroke-width="2"/><path d="M4 15h36" stroke="currentColor" stroke-dasharray="3 3"/>',
+  t:'Espira circular',d:'Ves un corte por el diámetro de la espira: sus dos cruces con la pantalla son ⊙ y ⊗. En el eje B apunta a lo largo del eje; la fórmula del libro vale solo ahí. Lejos, el patrón es el de un dipolo magnético, como un imán pequeño.'},
+ sol:{n:'Solenoide',plane:'in',sl:['I','R','Ls','Nt'],icon:'<g fill="none" stroke="currentColor" stroke-width="1.8"><ellipse cx="10" cy="15" rx="3" ry="11"/><ellipse cx="17" cy="15" rx="3" ry="11"/><ellipse cx="24" cy="15" rx="3" ry="11"/><ellipse cx="31" cy="15" rx="3" ry="11"/></g>',
+  t:'Solenoide',d:'Muchas espiras apiladas. Dentro el campo es casi uniforme y paralelo al eje (líneas rectas, color parejo); fuera es débil. Con más vueltas en la misma longitud, n = N/L crece y B se acerca a μ₀nI.'},
+ seg:{n:'Segmento',plane:'out',sl:['I','Lseg'],icon:'<path d="M6 15h32" stroke="currentColor" stroke-width="3"/><path d="M32 11l6 4-6 4" fill="currentColor"/>',
+  t:'Segmento recto finito',d:'El alambre está sobre la pantalla, así que B es perpendicular a ella: ⊙ de un lado y ⊗ del otro. Junto a la mitad del segmento se parece al alambre infinito; cerca de los extremos el campo se debilita.'},
+ arc:{n:'Arco',plane:'out',sl:['I','R','arc'],icon:'<path d="M8 22A14 14 0 0 1 36 22" fill="none" stroke="currentColor" stroke-width="3"/><circle cx="22" cy="22" r="2" fill="currentColor"/>',
+  t:'Arco circular',d:'Arco de radio R con dos tramos radiales. En el centro los tramos radiales no aportan nada, porque ds es paralelo a r̂ y ds × r̂ = 0. Solo cuenta el arco: B = μ₀Iθ/(4πR). Con θ = 360° recuperas la espira completa.'}
+};
+const SL={
+ I:{l:'Corriente I',u:'A',min:-20,max:20,st:.5,tip:'Intensidad de corriente. B es proporcional a I; el signo cambia el sentido de la corriente y, por tanto, el de B.'},
+ I2:{l:'Corriente I₂',u:'A',min:-20,max:20,st:.5,tip:'Corriente del segundo alambre (derecha). Ponla con el mismo signo que I o con signo contrario y compara.'},
+ d:{l:'Separación d',u:'cm',min:1,max:16,st:.5,tip:'Distancia entre los dos alambres.'},
+ R:{l:'Radio R',u:'cm',min:1,max:8,st:.25,tip:'Radio de la espira, del solenoide o del arco.'},
+ Ls:{l:'Longitud L',u:'cm',min:2,max:20,st:.5,tip:'Longitud del solenoide. Con L mucho mayor que R se parece al solenoide ideal.'},
+ Nt:{l:'Vueltas N',u:'',min:2,max:40,st:1,tip:'Número de espiras del solenoide. n = N/L es el número de vueltas por metro.'},
+ Lseg:{l:'Longitud L',u:'cm',min:1,max:20,st:.5,tip:'Longitud del segmento recto. Si crece mucho, se comporta como un alambre infinito.'},
+ arc:{l:'Ángulo θ',u:'°',min:10,max:360,st:5,tip:'Ángulo que abarca el arco. B en el centro es proporcional a θ.'},
+ N:{l:'Elementos N',u:'',min:4,max:400,st:1,tip:'En cuántos trozos ds se divide el conductor para la suma Σ dB. No cambia el mapa (que usa la integral exacta), solo el cálculo aproximado.'}
+};
+const TG=[['heat','Mapa de intensidad','H','Colorea el plano según |B| en escala logarítmica.'],['vec','Vectores de B','V','Flechas de dirección del campo en una rejilla.'],['lines','Líneas de campo','L','Curvas tangentes a B. Solo cuando B está en el plano de la pantalla.'],['flow','Flujo animado','F','Los trazos de las líneas avanzan en el sentido de B.'],['cur','Corriente animada','C','Puntos que se mueven por el alambre en el sentido de I.'],['dB','Elementos dB','D','Muestra los trozos ds y sus aportes dB en la sonda.']];
+const DEF={cfg:'wire',I:10,I2:10,d:6,R:4,Ls:12,Nt:12,Lseg:10,arc:180,N:40,heat:true,vec:true,lines:true,flow:true,cur:true,dB:false,half:.12,probe:[.03,.02]};
+const KEYP={wire:[.03,0],two:[0,0],loop:[0,0],sol:[0,0],seg:[0,.02],arc:[0,0]};
+let S=JSON.parse(JSON.stringify(DEF));
+
+/* ---------- UI ---------- */
+$('#cfgs').innerHTML=Object.entries(CFG).map(([k,c],i)=>`<button class="cfg" data-c="${k}" title="Tecla ${i+1}"><svg viewBox="0 0 44 30">${c.icon}</svg>${c.n}</button>`).join('');
+$('#sliders').innerHTML=Object.entries(SL).map(([k,s])=>`<div class="row" data-s="${k}"><label><span style="display:flex;gap:6px;align-items:center">${s.l} <span class="q" tabindex="0" data-tip="${s.tip}">?</span></span><output id="o_${k}"></output></label><input type="range" id="s_${k}" min="${s.min}" max="${s.max}" step="${s.st}"></div>`).join('');
+$('#toggles').innerHTML=TG.map(([k,l,key,tip])=>`<div class="tg" data-t="${k}"><span>${l} (${key}) <span class="q" tabindex="0" data-tip="${tip}">?</span></span><input type="checkbox" class="sw" id="t_${k}"></div>`).join('');
+function syncUI(){
+ document.querySelectorAll('.cfg').forEach(b=>b.classList.toggle('on',b.dataset.c===S.cfg));
+ const c=CFG[S.cfg];
+ for(const k in SL){$('#s_'+k).value=S[k];$('#o_'+k).textContent=S[k]+(SL[k].u?' '+SL[k].u:'');$(`[data-s="${k}"]`).style.display=(k==='N'||c.sl.includes(k))?'':'none'}
+ for(const [k] of TG)$('#t_'+k).checked=S[k];
+ const lt=$('[data-t="lines"]'),fl=$('[data-t="flow"]');lt.style.opacity=fl.style.opacity=c.plane==='in'?1:.4;
+ $('#exT').textContent=c.t;$('#exB').textContent=c.d;
+ $('#axisBtn').textContent={wire:'Sonda a 3 cm del alambre',two:'Sonda al punto medio',loop:'Sonda al centro de la espira',sol:'Sonda al centro del solenoide',seg:'Sonda sobre la mitad del segmento',arc:'Sonda al centro del arco'}[S.cfg];
+}
+document.querySelectorAll('.cfg').forEach(b=>b.onclick=()=>setCfg(b.dataset.c));
+function setCfg(k){S.cfg=k;S.probe=[...KEYP[k]];if(k==='wire')S.probe=[.03,.02];stopStep();syncUI();rebuild(false)}
+let deb=null;
+for(const k in SL){const el=$('#s_'+k);el.oninput=()=>{S[k]=+el.value;syncUI();if(k==='N'){readouts();return}rebuild(true);clearTimeout(deb);deb=setTimeout(()=>rebuild(false),250)}}
+for(const [k] of TG)$('#t_'+k).onchange=e=>{S[k]=e.target.checked;if(k==='heat'||k==='vec')renderBG();if(k==='lines')traceAll();}
+$('#stepBtn').onclick=startStep;
+$('#axisBtn').onclick=()=>{S.probe=[...KEYP[S.cfg]];readouts()};
+$('#resetBtn').onclick=()=>{const c=S.cfg;S=JSON.parse(JSON.stringify(DEF));S.cfg=c;S.probe=c==='wire'?[.03,.02]:[...KEYP[c]];syncUI();rebuild(false)};
+document.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>showTab(b.dataset.tab));
+function showTab(t){document.querySelectorAll('.tabs button').forEach(x=>x.classList.toggle('on',x.dataset.tab===t));document.querySelectorAll('.tab').forEach(x=>x.classList.toggle('on',x.id===t));if(t==='sim')resize()}
+
+/* ---------- geometry ---------- */
+const cm=v=>v/100;
+function circ(x0,R,n){const p=[];for(let i=0;i<=n;i++){const f=2*Math.PI*i/n;p.push([x0,R*Math.cos(f),R*Math.sin(f)])}return p}
+function paths(hi){
+ const R=cm(S.R),I=S.I;
+ switch(S.cfg){
+  case 'wire':return[{pts:[[0,0,-WL],[0,0,WL]],el:[[0,0,-WLE],[0,0,WLE]],I}];
+  case 'two':{const h=cm(S.d)/2;return[{pts:[[-h,0,-WL],[-h,0,WL]],el:[[-h,0,-WLE],[-h,0,WLE]],I},{pts:[[h,0,-WL],[h,0,WL]],el:[[h,0,-WLE],[h,0,WLE]],I:S.I2}]}
+  case 'loop':return[{pts:circ(0,R,hi?120:72),I}];
+  case 'sol':{const L=cm(S.Ls),a=[];for(let k=0;k<S.Nt;k++)a.push({pts:circ(-L/2+L*k/(S.Nt-1),R,hi?48:28),I});return a}
+  case 'seg':{const L=cm(S.Lseg);return[{pts:[[-L/2,0,0],[L/2,0,0]],I}]}
+  case 'arc':{const th=S.arc*Math.PI/180,f1=Math.PI/2-th/2,n=Math.max(8,Math.round(S.arc/(hi?2:4))),p=[[2*R*Math.cos(f1),2*R*Math.sin(f1),0]];for(let i=0;i<=n;i++){const f=f1+th*i/n;p.push([R*Math.cos(f),R*Math.sin(f),0])}const f2=f1+th;p.push([2*R*Math.cos(f2),2*R*Math.sin(f2),0]);return[{pts:p,I}]}
+ }
+}
+function flat(P){const a=[];for(const p of P)for(let i=0;i<p.pts.length-1;i++)a.push(...p.pts[i],...p.pts[i+1],p.I);return new Float64Array(a)}
+function field(px,py,pz,F,o){let bx=0,by=0,bz=0;for(let i=0;i<F.length;i+=7){const ax=px-F[i],ay=py-F[i+1],az=pz-F[i+2],cx=px-F[i+3],cy=py-F[i+4],cz=pz-F[i+5];const n1=Math.sqrt(ax*ax+ay*ay+az*az),n2=Math.sqrt(cx*cx+cy*cy+cz*cz);const den=n1*n2*(n1*n2+ax*cx+ay*cy+az*cz);if(den<1e-26)continue;const k=1e-7*F[i+6]*(n1+n2)/den;bx+=k*(ay*cz-az*cy);by+=k*(az*cx-ax*cz);bz+=k*(ax*cy-ay*cx)}o[0]=bx;o[1]=by;o[2]=bz;return o}
+function crossings(P){const c=[];for(const p of P){const q=p.pts;for(let i=0;i<q.length-1;i++){const a=q[i],b=q[i+1];if((a[2]<0)!==(b[2]<0)&&a[2]!==b[2]){const t=a[2]/(a[2]-b[2]);c.push({x:a[0]+t*(b[0]-a[0]),y:a[1]+t*(b[1]-a[1]),out:(b[2]-a[2])*p.I>0})}}}return c}
+function elements(P,N){
+ const L=[];let tot=0;for(const p of P){const q=p.el||p.pts;let l=0;for(let i=0;i<q.length-1;i++)l+=Math.hypot(q[i+1][0]-q[i][0],q[i+1][1]-q[i][1],q[i+1][2]-q[i][2]);L.push(l);tot+=l}
+ const E=[];P.forEach((p,j)=>{const q=p.el||p.pts,n=Math.max(1,Math.round(N*L[j]/tot)),cum=[0];for(let i=0;i<q.length-1;i++)cum.push(cum[i]+Math.hypot(q[i+1][0]-q[i][0],q[i+1][1]-q[i][1],q[i+1][2]-q[i][2]));
+  const at=s=>{let i=1;while(i<cum.length-1&&cum[i]<s)i++;const t=(s-cum[i-1])/((cum[i]-cum[i-1])||1),a=q[i-1],b=q[i];return[a[0]+t*(b[0]-a[0]),a[1]+t*(b[1]-a[1]),a[2]+t*(b[2]-a[2])]};
+  for(let k=0;k<n;k++){const a=at(L[j]*k/n),b=at(L[j]*(k+1)/n);E.push({m:[(a[0]+b[0])/2,(a[1]+b[1])/2,(a[2]+b[2])/2],ds:[b[0]-a[0],b[1]-a[1],b[2]-a[2]],I:p.I})}});
+ return E}
+function dBof(e,p){const rx=p[0]-e.m[0],ry=p[1]-e.m[1],rz=-e.m[2],r=Math.hypot(rx,ry,rz),k=1e-7*e.I/(r*r*r),d=e.ds;return[k*(d[1]*rz-d[2]*ry),k*(d[2]*rx-d[0]*rz),k*(d[0]*ry-d[1]*rx)]}
+
+/* ---------- analytic ---------- */
+const nf=(v,d=3)=>Number(v).toPrecision(d);
+function fmtB(v){const a=Math.abs(v);if(!isFinite(a))return'—';if(a===0)return'0 T';if(a<1e-6)return(v*1e9).toPrecision(3)+' nT';if(a<1e-3)return(v*1e6).toPrecision(3)+' μT';if(a<1)return(v*1e3).toPrecision(3)+' mT';return v.toPrecision(3)+' T'}
+function analytic(p){
+ const [x,y]=p,I=S.I,R=cm(S.R);
+ const wireB=(xw,Iw)=>{const dx=x-xw,r2=dx*dx+y*y;return[-MU0*Iw/(2*Math.PI*r2)*y,MU0*Iw/(2*Math.PI*r2)*dx,0]};
+ switch(S.cfg){
+  case 'wire':{const r=Math.hypot(x,y);return{B:wireB(0,I),f:`B = μ₀I / (2πr)<br>= (4π×10⁻⁷)(${I}) / (2π · ${nf(r*100)} cm)`}}
+  case 'two':{const h=cm(S.d)/2,a=wireB(-h,I),b=wireB(h,S.I2);return{B:[a[0]+b[0],a[1]+b[1],0],f:`B = B₁ + B₂, con Bᵢ = μ₀Iᵢ/(2πrᵢ)<br>|B₁| = ${fmtB(Math.hypot(a[0],a[1]))} · |B₂| = ${fmtB(Math.hypot(b[0],b[1]))}`}}
+  case 'loop':{if(Math.abs(y)>.0015)return{B:null,f:`Bₓ = μ₀IR² / [2(R²+x²)^(3/2)]<br>Solo vale en el eje (y = 0). Lleva la sonda al eje para comparar.`};return{B:[MU0*I*R*R/(2*Math.pow(R*R+x*x,1.5)),0,0],f:`Bₓ = μ₀IR² / [2(R²+x²)^(3/2)]<br>R = ${S.R} cm, x = ${nf(x*100)} cm`}}
+  case 'sol':{const L=cm(S.Ls),n=S.Nt/L;if(Math.abs(y)>.0015)return{B:null,f:`B = (μ₀nI/2)(cos β₁ − cos β₂) en el eje<br>Ideal: μ₀nI = ${fmtB(MU0*n*I)} (n = ${nf(n,4)} vueltas/m)`};const a=x+L/2,b=x-L/2;return{B:[MU0*n*I/2*(a/Math.hypot(a,R)-b/Math.hypot(b,R)),0,0],f:`B = (μ₀nI/2)(cos β₁ − cos β₂)<br>n = N/L = ${nf(n,4)} m⁻¹ · ideal μ₀nI = ${fmtB(MU0*n*I)}<br><span style="opacity:.75">Modelo de hoja continua; con pocas vueltas difiere de las espiras discretas.</span>`}}
+  case 'seg':{const L=cm(S.Lseg);if(Math.abs(y)<1e-4)return{B:null,f:'Sobre la línea del alambre B = 0 o no está definido.'};const c1=(x+L/2)/Math.hypot(x+L/2,y),c2=(x-L/2)/Math.hypot(x-L/2,y);return{B:[0,0,MU0*I/(4*Math.PI*y)*(c1-c2)],f:`B = μ₀I(cos θ₁ − cos θ₂) / (4πa)<br>a = ${nf(Math.abs(y)*100)} cm · cos θ₁ = ${nf(c1)} · cos θ₂ = ${nf(c2)}`}}
+  case 'arc':{const th=S.arc*Math.PI/180;if(Math.hypot(x,y)>.0015)return{B:null,f:'B = μ₀Iθ/(4πR) solo en el centro del arco. Lleva la sonda al centro.'};return{B:[0,0,MU0*I*th/(4*Math.PI*R)],f:`B = μ₀Iθ / (4πR)<br>θ = ${nf(th)} rad, R = ${S.R} cm<br>Los tramos radiales aportan 0 (ds ∥ r̂).`}}
+ }
+}
+
+/* ---------- canvas ---------- */
+const cv=$('#cv'),ctx=cv.getContext('2d'),bg=document.createElement('canvas'),bgx=bg.getContext('2d');
+let W=0,H=0,DPR=1,sc=1,P=[],F=null,FE=null,G=null,LINES=[],CR=[];
+const css=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+const dark=()=>matchMedia('(prefers-color-scheme: dark)').matches&&document.documentElement.dataset.theme!=='light'||document.documentElement.dataset.theme==='dark';
+function resize(){const r=cv.getBoundingClientRect();if(!r.width)return;DPR=Math.min(2,devicePixelRatio||1);W=r.width;H=r.height;cv.width=bg.width=W*DPR;cv.height=bg.height=H*DPR;rebuild(false)}
+new ResizeObserver(()=>resize()).observe($('#stage'));
+const toS=(x,y,z=0)=>[W/2+(x+PX*z)*sc,H/2-(y+PY*z)*sc];
+const toW=(u,v)=>[(u-W/2)/sc,(H/2-v)/sc];
+
+function rebuild(fast){
+ if(!W)return;sc=W/(2*S.half);
+ P=paths(!fast);F=flat(P);CR=crossings(P);
+ const nseg=F.length/7,cs=fast?11:(nseg>400?7:5),nx=Math.ceil(W/cs),ny=Math.ceil(H/cs);
+ const bx=new Float32Array(nx*ny),by=new Float32Array(nx*ny),bz=new Float32Array(nx*ny),o=[0,0,0];
+ for(let j=0;j<ny;j++)for(let i=0;i<nx;i++){const [x,y]=toW((i+.5)*cs,(j+.5)*cs);field(x,y,0,F,o);const k=j*nx+i;bx[k]=o[0];by[k]=o[1];bz[k]=o[2]}
+ const logs=[];for(let k=0;k<bx.length;k+=3){const m=Math.hypot(bx[k],by[k],bz[k]);if(m>0)logs.push(Math.log10(m))}logs.sort((a,b)=>a-b);
+ G={nx,ny,cs,bx,by,bz,lo:logs[Math.floor(logs.length*.04)]||-9,hi:logs[Math.floor(logs.length*.985)]||-3};
+ renderBG();traceAll();readouts();
+}
+const STOPS=[[0,[248,246,240]],[.3,[190,214,240]],[.55,[70,130,210]],[.8,[30,50,140]],[1,[200,90,30]]];
+const STOPD=[[0,[17,19,22]],[.3,[30,52,96]],[.55,[50,110,200]],[.8,[150,200,255]],[1,[255,170,90]]];
+function cmap(t){const s=dark()?STOPD:STOPS;t=Math.max(0,Math.min(1,t));for(let i=1;i<s.length;i++)if(t<=s[i][0]){const u=(t-s[i-1][0])/(s[i][0]-s[i-1][0]);return s[i-1][1].map((c,j)=>c+(s[i][1][j]-c)*u)}return s[s.length-1][1]}
+function dmap(t){const base=dark()?[17,19,22]:[248,246,240],pos=[210,95,25],neg=[35,95,200],c=t>0?pos:neg,u=Math.min(1,Math.abs(t));return base.map((b,j)=>b+(c[j]-b)*u)}
+const norm=m=>m>0?Math.max(0,Math.min(1,(Math.log10(m)-G.lo)/(G.hi-G.lo))):0;
+function renderBG(){
+ if(!G)return;const {nx,ny,cs,bx,by,bz}=G,out=CFG[S.cfg].plane==='out';
+ bgx.setTransform(1,0,0,1,0,0);bgx.clearRect(0,0,bg.width,bg.height);bgx.setTransform(DPR,0,0,DPR,0,0);
+ bgx.fillStyle=css('--card');bgx.fillRect(0,0,W,H);
+ if(S.heat){const im=new ImageData(nx,ny);for(let k=0;k<nx*ny;k++){const m=Math.hypot(bx[k],by[k],bz[k]),t=norm(m),c=out?dmap(Math.sign(bz[k])*t):cmap(t);im.data[k*4]=c[0];im.data[k*4+1]=c[1];im.data[k*4+2]=c[2];im.data[k*4+3]=255}
+  const tc=document.createElement('canvas');tc.width=nx;tc.height=ny;tc.getContext('2d').putImageData(im,0,0);bgx.imageSmoothingEnabled=true;bgx.drawImage(tc,0,0,nx*cs,ny*cs)}
+ // grid ruler
+ bgx.strokeStyle=dark()?'#ffffff12':'#00000010';bgx.lineWidth=1;const step=S.half>.2?.05:.01;
+ for(let x=-Math.ceil(S.half*2/step)*step;x<S.half*2;x+=step){const [u]=toS(x,0);bgx.beginPath();bgx.moveTo(u,0);bgx.lineTo(u,H);bgx.stroke()}
+ for(let y=-Math.ceil(S.half*2/step)*step;y<S.half*2;y+=step){const [,v]=toS(0,y);bgx.beginPath();bgx.moveTo(0,v);bgx.lineTo(W,v);bgx.stroke()}
+ bgx.strokeStyle=dark()?'#ffffff30':'#00000028';bgx.setLineDash([4,4]);bgx.beginPath();bgx.moveTo(0,H/2);bgx.lineTo(W,H/2);bgx.moveTo(W/2,0);bgx.lineTo(W/2,H);bgx.stroke();bgx.setLineDash([]);
+ if(S.vec){const sp=W<500?30:36,ink=dark()?'255,255,255':'20,24,28';
+  for(let v=sp/2;v<H;v+=sp)for(let u=sp/2;u<W;u+=sp){const i=Math.min(nx-1,Math.floor(u/cs)),j=Math.min(ny-1,Math.floor(v/cs)),k=j*nx+i,m=Math.hypot(bx[k],by[k],bz[k]),t=norm(m);if(t<=0.02)continue;
+   if(out){const r=2.5+6*t;bgx.strokeStyle=`rgba(${ink},${.35+.5*t})`;bgx.lineWidth=1.3;bgx.beginPath();bgx.arc(u,v,r,0,7);bgx.stroke();if(bz[k]>0){bgx.fillStyle=bgx.strokeStyle;bgx.beginPath();bgx.arc(u,v,r*.3,0,7);bgx.fill()}else{const q=r*.6;bgx.beginPath();bgx.moveTo(u-q,v-q);bgx.lineTo(u+q,v+q);bgx.moveTo(u+q,v-q);bgx.lineTo(u-q,v+q);bgx.stroke()}}
+   else{const L=7+14*t,mm=Math.hypot(bx[k],by[k])||1,dx=bx[k]/mm,dy=-by[k]/mm;arrow(bgx,u-dx*L/2,v-dy*L/2,u+dx*L/2,v+dy*L/2,`rgba(${ink},${.3+.6*t})`,1.4,4.5)}}}
+ legend();
+}
+function arrow(c,x1,y1,x2,y2,col,w,hs){c.strokeStyle=c.fillStyle=col;c.lineWidth=w;c.beginPath();c.moveTo(x1,y1);c.lineTo(x2,y2);c.stroke();const a=Math.atan2(y2-y1,x2-x1);c.beginPath();c.moveTo(x2,y2);c.lineTo(x2-hs*Math.cos(a-.45),y2-hs*Math.sin(a-.45));c.lineTo(x2-hs*Math.cos(a+.45),y2-hs*Math.sin(a+.45));c.closePath();c.fill()}
+function legend(){const out=CFG[S.cfg].plane==='out',lo=fmtB(10**G.lo),hi=fmtB(10**G.hi);
+ let g;if(out){const a=[];for(let i=0;i<=10;i++){const c=dmap(-1+i/5);a.push(`rgb(${c.map(Math.round)})`)}g=a.join(',')}else{const a=[];for(let i=0;i<=10;i++){const c=cmap(i/10);a.push(`rgb(${c.map(Math.round)})`)}g=a.join(',')}
+ $('#legend').innerHTML=`<b>${out?'B perpendicular a la pantalla':'|B| en el plano'}</b> <span style="color:var(--mute)">(escala log)</span><div class="bar" style="background:linear-gradient(90deg,${g})"></div><div class="lab">${out?`<span>⊗ ${hi}</span><span>0</span><span>⊙ ${hi}</span>`:`<span>${lo}</span><span>${hi}</span>`}</div>`;
+ $('#badge').innerHTML=`<b>${CFG[S.cfg].t}</b> · I = ${S.I} A · ancho de vista ${nf(S.half*200,3)} cm`}
+
+/* ---------- field lines ---------- */
+function gridB(x,y){const [u,v]=toS(x,y),{nx,ny,cs,bx,by}=G;let gi=u/cs-.5,gj=v/cs-.5;if(gi<0||gj<0||gi>nx-1.001||gj>ny-1.001)return null;const i=Math.floor(gi),j=Math.floor(gj),fx=gi-i,fy=gj-j,k=j*nx+i;
+ const ix=(a)=>a[k]*(1-fx)*(1-fy)+a[k+1]*fx*(1-fy)+a[k+nx]*(1-fx)*fy+a[k+nx+1]*fx*fy;return[ix(bx),ix(by)]}
+function traceAll(){LINES=[];if(!G||!S.lines||CFG[S.cfg].plane!=='in')return;
+ const exact=F.length/7<=200,o=[0,0,0],h=S.half*.007,xm=S.half*1.08,ym=(H/2/sc)*1.08;
+ const dir=(x,y)=>{let b;if(exact){field(x,y,0,F,o);b=o}else{b=gridB(x,y);if(!b)return null}const m=Math.hypot(b[0],b[1]);return m>1e-15?[b[0]/m,b[1]/m]:null};
+ const near=(x,y)=>CR.some(c=>Math.hypot(x-c.x,y-c.y)<S.half*.018);
+ const occ=new Set(),oc=24,key=(x,y)=>{const [u,v]=toS(x,y);return Math.floor(u/oc)+','+Math.floor(v/oc)};
+ const run=(x0,y0,sg,arr)=>{let x=x0,y=y0;for(let s=0;s<3000;s++){const d1=dir(x,y);if(!d1)return false;const d2=dir(x+sg*d1[0]*h/2,y+sg*d1[1]*h/2);if(!d2)return false;x+=sg*d2[0]*h;y+=sg*d2[1]*h;arr.push([x,y]);if(Math.abs(x)>xm||Math.abs(y)>ym||near(x,y))return false;if(s>30&&Math.hypot(x-x0,y-y0)<h*1.3)return true}return false};
+ const seeds=[],R=cm(S.R);
+ if(S.cfg==='wire')for(let r=S.half*.05;r<S.half*1.5;r*=1.32)seeds.push([r,0]);
+ if(S.cfg==='two'){const hh=cm(S.d)/2;for(const xw of[-hh,hh])for(let r=S.half*.04;r<S.half*1.6;r*=1.3){seeds.push([xw+r,0]);seeds.push([xw-r,0])}}
+ if(S.cfg==='loop'||S.cfg==='sol'){const n=S.cfg==='sol'?11:13;for(let i=0;i<n;i++)seeds.push([0,R*(-.92+1.84*i/(n-1))])}
+ for(const [x0,y0] of seeds){if(occ.has(key(x0,y0)))continue;const fw=[],bw=[];const cl=run(x0,y0,1,fw);if(!cl)run(x0,y0,-1,bw);const pts=[...bw.reverse(),[x0,y0],...fw];if(pts.length<8)continue;pts.forEach(p=>occ.add(key(p[0],p[1])));LINES.push(pts.map(p=>toS(p[0],p[1])))}
+}
+
+/* ---------- readouts ---------- */
+let EL=[],DB=[];
+function readouts(){
+ if(!F)return;const p=S.probe,o=field(p[0],p[1],0,F,[0,0,0]),m=Math.hypot(...o),out=CFG[S.cfg].plane==='out';
+ $('#rdPos').textContent=`(${nf(p[0]*100)} , ${nf(p[1]*100)}) cm`;$('#rdPos2').textContent=`distancia al origen r = ${nf(Math.hypot(p[0],p[1])*100)} cm`;
+ $('#rdB').textContent=fmtB(m);
+ {const e=m/5e-5,cmp=e>=1?`unas ${nf(e,2)} veces el campo magnético de la Tierra`:`el ${nf(e*100,2)} % del campo magnético de la Tierra`;
+  const dirTxt=out?(o[2]>=0?'sale de la pantalla hacia ti (⊙)':'entra en la pantalla (⊗)'):'apunta como la flecha azul que sale de P';
+  const extra={wire:'Si alejas P al doble de distancia, el campo baja a la mitad.',two:'Es la suma de los campos de los dos cables.',loop:'Sobre el eje horizontal el campo apunta a lo largo del eje.',sol:'Dentro del solenoide el campo es casi igual en todas partes.',seg:'Cerca de los extremos del cable el campo se debilita.',arc:'En el centro solo aporta el arco; los tramos rectos no.'}[S.cfg];
+  $('#rdPlain').textContent=`En P el campo mide ${fmtB(m)}, ${cmp}. El campo ${dirTxt}. ${extra}`;
+  $('#eBar').style.width=Math.max(2,Math.min(100,50+25*Math.log10(e||1e-9)))+'%'}
+ $('#rdComp').textContent=`Bx = ${fmtB(o[0])} · By = ${fmtB(o[1])} · Bz = ${fmtB(o[2])}`;
+ $('#rdDir').textContent=out?(o[2]>=0?'Dirección: ⊙ sale de la pantalla (+z)':'Dirección: ⊗ entra en la pantalla (−z)'):`Dirección: ${nf(Math.atan2(o[1],o[0])*180/Math.PI)}° respecto al eje +x`;
+ const a=analytic(p);$('#rdF').innerHTML=a.f;
+ if(a.B){const am=Math.hypot(...a.B),e=am?Math.abs(m-am)/am*100:0;$('#rdErr').innerHTML=`Fórmula: <b class="mono">${fmtB(am)}</b> &nbsp;<span class="pill ${e<1?'ok':'bad'}">${e<.01?'coinciden':'diferencia '+nf(e,2)+' %'}</span>`}else $('#rdErr').innerHTML='<span class="pill bad">fuera de la zona de validez</span>';
+ EL=elements(P,S.N);DB=EL.map(e=>dBof(e,p));
+ sumText(DB.length);chart(o);
+}
+function sumText(k){const s=[0,0,0];for(let i=0;i<k;i++){s[0]+=DB[i][0];s[1]+=DB[i][1];s[2]+=DB[i][2]}const o=field(S.probe[0],S.probe[1],0,F,[0,0,0]),m=Math.hypot(...o),sm=Math.hypot(...s);
+ $('#rdSum').textContent=`${fmtB(sm)}  (${k} de ${DB.length})`;
+ const e=m?Math.hypot(s[0]-o[0],s[1]-o[1],s[2]-o[2])/m*100:0;
+ $('#rdSumE').innerHTML=(k<DB.length?'Sumando… ':'')+`error frente a la integral: ${nf(e,2)} %`+(S.cfg==='wire'||S.cfg==='two'?'<br>Para la suma el alambre se corta a ±25 cm: por eso el error no llega a 0.':'')}
+function chart(o){const c=$('#chart'),r=c.getBoundingClientRect();if(!r.width)return;const d=Math.min(2,devicePixelRatio||1);c.width=r.width*d;c.height=r.height*d;const g=c.getContext('2d');g.setTransform(d,0,0,d,0,0);const w=r.width,h=r.height;
+ const m=Math.hypot(...o),Ns=[4,8,16,32,64,128,256,400],pts=Ns.map(n=>{const D=elements(P,n).map(e=>dBof(e,S.probe)),s=D.reduce((a,b)=>[a[0]+b[0],a[1]+b[1],a[2]+b[2]],[0,0,0]);return Math.max(1e-4,Math.hypot(s[0]-o[0],s[1]-o[1],s[2]-o[2])/m*100)});
+ const lx=n=>34+(Math.log(n)-Math.log(4))/(Math.log(400)-Math.log(4))*(w-44),ly=e=>8+(2-Math.log10(e))/(6)*(h-26);
+ g.font='11px JetBrains Mono';g.fillStyle=css('--mute');g.strokeStyle=css('--line');
+ for(const e of[100,1,.01,.0001]){const y=ly(e);if(y<4||y>h-14)continue;g.beginPath();g.moveTo(34,y);g.lineTo(w-8,y);g.stroke();g.fillText(e>=1?e+'%':e+'',0,y+4)}
+ for(const n of[4,16,64,400])g.fillText(n,lx(n)-8,h-2);
+ g.strokeStyle=css('--cu');g.lineWidth=2;g.beginPath();pts.forEach((e,i)=>{const x=lx(Ns[i]),y=Math.min(h-18,ly(e));i?g.lineTo(x,y):g.moveTo(x,y)});g.stroke();
+ const cx=lx(Math.min(400,S.N));g.strokeStyle=css('--b');g.setLineDash([3,3]);g.beginPath();g.moveTo(cx,6);g.lineTo(cx,h-16);g.stroke();g.setLineDash([]);g.fillStyle=css('--b');g.fillText('N='+S.N,Math.min(cx+4,w-50),16)}
+
+/* ---------- step animation ---------- */
+let step=null;
+function startStep(){if(!S.dB){S.dB=true;syncUI()}step={t0:performance.now(),dur:Math.min(9000,1500+DB.length*90)}}
+function stopStep(){step=null}
+
+/* ---------- frame ---------- */
+function frame(t){
+ requestAnimationFrame(frame);if(!W||!G||!$('#sim').classList.contains('on'))return;
+ ctx.setTransform(1,0,0,1,0,0);ctx.drawImage(bg,0,0);ctx.setTransform(DPR,0,0,DPR,0,0);
+ const B=css('--b'),CU='#c8641e';
+ // field lines
+ ctx.lineWidth=1.6;ctx.strokeStyle=B;
+ for(const L of LINES){ctx.globalAlpha=.85;ctx.beginPath();L.forEach((p,i)=>i?ctx.lineTo(p[0],p[1]):ctx.moveTo(p[0],p[1]));if(S.flow){ctx.setLineDash([10,8]);ctx.lineDashOffset=-(t/40)%18}ctx.stroke();ctx.setLineDash([]);
+  if(!S.flow){let acc=0;for(let i=1;i<L.length;i++){acc+=Math.hypot(L[i][0]-L[i-1][0],L[i][1]-L[i-1][1]);if(acc>130){acc=0;arrow(ctx,L[i-1][0],L[i-1][1],L[i][0],L[i][1],B,1.6,7)}}}}
+ ctx.globalAlpha=1;
+ // conductors
+ for(const p of P){const q=p.pts.map(a=>a[2]<-WLE*4||a[2]>WLE*4?[a[0],a[1],Math.sign(a[2])*S.half*3]:a);
+  for(let i=0;i<q.length-1;i++){const a=q[i],b=q[i+1],back=(a[2]+b[2])/2<0;const s1=toS(...a),s2=toS(...b);ctx.strokeStyle=CU;ctx.globalAlpha=back?.35:1;ctx.lineWidth=back?3:4.5;ctx.lineCap='round';ctx.beginPath();ctx.moveTo(...s1);ctx.lineTo(...s2);ctx.stroke()}
+  ctx.globalAlpha=1;
+  if(S.cur&&p.I!==0){let len=0;const seg=[];for(let i=0;i<q.length-1;i++){const l=Math.hypot(q[i+1][0]-q[i][0],q[i+1][1]-q[i][1],q[i+1][2]-q[i][2]);seg.push([len,l]);len+=l}const gap=S.half*.09,ph=((t/1000)*S.half*.12*Math.sign(p.I)*Math.min(1.5,.4+Math.abs(p.I)/15))%gap;
+   for(let s=((ph%gap)+gap)%gap;s<len;s+=gap){let i=0;while(i<seg.length-1&&seg[i][0]+seg[i][1]<s)i++;const u=(s-seg[i][0])/seg[i][1],a=q[i],b=q[i+1],w=[a[0]+u*(b[0]-a[0]),a[1]+u*(b[1]-a[1]),a[2]+u*(b[2]-a[2])],[sx,sy]=toS(...w);ctx.fillStyle=w[2]<0?'#ffd2a8aa':'#fff3e6';ctx.beginPath();ctx.arc(sx,sy,2.6,0,7);ctx.fill()}}}
+ for(const c of CR){const [u,v]=toS(c.x,c.y);ctx.fillStyle=CU;ctx.beginPath();ctx.arc(u,v,10,0,7);ctx.fill();ctx.strokeStyle='#fff';ctx.fillStyle='#fff';ctx.lineWidth=2.2;if(c.out){ctx.beginPath();ctx.arc(u,v,3,0,7);ctx.fill()}else{ctx.beginPath();ctx.moveTo(u-4.5,v-4.5);ctx.lineTo(u+4.5,v+4.5);ctx.moveTo(u+4.5,v-4.5);ctx.lineTo(u-4.5,v+4.5);ctx.stroke()}}
+ // dB overlay
+ const [pu,pv]=toS(...S.probe),out=CFG[S.cfg].plane==='out';
+ let k=DB.length;if(step){const pr=(t-step.t0)/step.dur;k=Math.min(DB.length,Math.max(1,Math.ceil(pr*DB.length)));if(pr>=1.15)step=null;sumText(k)}
+ if(S.dB&&DB.length){const mags=DB.map(d=>Math.hypot(...d)),mx=Math.max(...mags)||1;
+  EL.forEach((e,i)=>{const a=toS(e.m[0]-e.ds[0]*.42,e.m[1]-e.ds[1]*.42,e.m[2]-e.ds[2]*.42),b=toS(e.m[0]+e.ds[0]*.42,e.m[1]+e.ds[1]*.42,e.m[2]+e.ds[2]*.42),f=mags[i]/mx;arrow(ctx,a[0],a[1],b[0],b[1],i<k?`rgba(214,40,90,${.25+.75*f})`:'rgba(140,140,140,.35)',2.2,5)});
+  if(step&&k>0){const e=EL[k-1],[eu,ev]=toS(...e.m);ctx.strokeStyle='#d6285a';ctx.setLineDash([5,4]);ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(eu,ev);ctx.lineTo(pu,pv);ctx.stroke();ctx.setLineDash([]);ctx.fillStyle='#d6285a';ctx.font='700 12px Manrope';ctx.fillText('r',(eu+pu)/2+5,(ev+pv)/2-5);ctx.fillText('ds',eu+8,ev-8)}
+  // chain
+  if(!out){let cx=0,cy=0,mxs=0;for(let i=0;i<DB.length;i++){cx+=DB[i][0];cy+=DB[i][1];mxs=Math.max(mxs,Math.hypot(cx,cy))}const s=110/(mxs||1);let x=pu,y=pv;for(let i=0;i<k;i++){const nx=x+DB[i][0]*s,ny=y-DB[i][1]*s;arrow(ctx,x,y,nx,ny,i===k-1&&step?'#d6285a':'rgba(214,40,90,.75)',1.6,Math.min(6,2+Math.hypot(nx-x,ny-y)/3));x=nx;y=ny}}
+  else{let c=0,mxs=0;for(let i=0;i<DB.length;i++){c+=DB[i][2];mxs=Math.max(mxs,Math.abs(c))}const s=90/(mxs||1),bx=pu+26;let y=pv;ctx.strokeStyle=css('--mute');ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(bx-8,pv);ctx.lineTo(bx+8,pv);ctx.stroke();for(let i=0;i<k;i++){const ny=y-DB[i][2]*s;ctx.strokeStyle=DB[i][2]>0?'#d2601c':'#2360c8';ctx.lineWidth=6;ctx.beginPath();ctx.moveTo(bx,y);ctx.lineTo(bx,ny);ctx.stroke();y=ny}ctx.fillStyle=css('--ink');ctx.font='700 11px Manrope';ctx.fillText('Σ dBz',bx+8,y)}}
+ // probe
+ const o=field(S.probe[0],S.probe[1],0,F,[0,0,0]),m=Math.hypot(...o),tt=norm(m);
+ if(!out&&m>0){const L=30+55*tt,mm=Math.hypot(o[0],o[1]);arrow(ctx,pu,pv,pu+o[0]/mm*L,pv-o[1]/mm*L,B,3.2,10);ctx.fillStyle=B;ctx.font='800 13px Manrope';ctx.fillText('B',pu+o[0]/mm*(L+12)-4,pv-o[1]/mm*(L+12)+4)}
+ if(out&&m>0){const r=9+9*tt;ctx.strokeStyle=o[2]>0?'#d2601c':'#2360c8';ctx.lineWidth=2.5;ctx.beginPath();ctx.arc(pu,pv,r,0,7);ctx.stroke()}
+ ctx.fillStyle=CU;ctx.strokeStyle='#fff';ctx.lineWidth=2;ctx.beginPath();ctx.arc(pu,pv,7,0,7);ctx.fill();ctx.stroke();ctx.beginPath();ctx.moveTo(pu-12,pv);ctx.lineTo(pu-8,pv);ctx.moveTo(pu+8,pv);ctx.lineTo(pu+12,pv);ctx.moveTo(pu,pv-12);ctx.lineTo(pu,pv-8);ctx.moveTo(pu,pv+8);ctx.lineTo(pu,pv+12);ctx.strokeStyle=CU;ctx.stroke();
+ ctx.fillStyle=css('--ink');ctx.font='800 13px Manrope';ctx.fillText('P',pu+10,pv+18);
+ // scale bar
+ const one=cm(S.half>.2?5:1)*sc,txt=S.half>.2?'5 cm':'1 cm';ctx.fillStyle=css('--ink');ctx.fillRect(W-one-16,16,one,3);ctx.font='600 11px JetBrains Mono';ctx.fillText(txt,W-one-16,32);
+}
+requestAnimationFrame(frame);
+
+/* ---------- pointer ---------- */
+let drag=false;
+function pos(e){const r=cv.getBoundingClientRect();return[e.clientX-r.left,e.clientY-r.top]}
+function setProbe(u,v){let [x,y]=toW(u,v);if(Math.abs(y)*sc<6&&['loop','sol','two','wire'].includes(S.cfg))y=0;if(Math.abs(x)*sc<6&&S.cfg!=='two')x=0;S.probe=[x,y];readouts()}
+cv.addEventListener('pointerdown',e=>{drag=true;cv.setPointerCapture(e.pointerId);stopStep();setProbe(...pos(e))});
+cv.addEventListener('pointermove',e=>{const [u,v]=pos(e);if(drag){setProbe(u,v);$('#tip').style.display='none';return}const [x,y]=toW(u,v),o=field(x,y,0,F,[0,0,0]),out=CFG[S.cfg].plane==='out';const tp=$('#tip');tp.style.display='block';tp.textContent=`(${nf(x*100)}, ${nf(y*100)}) cm · |B| = ${fmtB(Math.hypot(...o))}${out?(o[2]>0?' ⊙':' ⊗'):''}`;tp.style.left=Math.min(u+14,W-tp.offsetWidth-6)+'px';tp.style.top=(v+14)+'px'});
+cv.addEventListener('pointerup',()=>drag=false);cv.addEventListener('pointerleave',()=>$('#tip').style.display='none');
+cv.addEventListener('wheel',e=>{e.preventDefault();S.half=Math.max(.04,Math.min(.4,S.half*(e.deltaY>0?1.12:1/1.12)));rebuild(true);clearTimeout(deb);deb=setTimeout(()=>rebuild(false),250)},{passive:false});
+addEventListener('keydown',e=>{if(e.target.tagName==='INPUT'&&e.target.type==='range'&&!/^[hvlfcdr ]$/i.test(e.key))return;if(!$('#sim').classList.contains('on'))return;const k=e.key.toLowerCase(),map={h:'heat',v:'vec',l:'lines',f:'flow',c:'cur',d:'dB'};
+ if(map[k]){S[map[k]]=!S[map[k]];syncUI();if(k==='h'||k==='v')renderBG();if(k==='l')traceAll()}
+ else if(k===' '){e.preventDefault();startStep()}else if(k==='r')$('#resetBtn').click();else if(/^[1-6]$/.test(k))setCfg(Object.keys(CFG)[+k-1])});
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change',()=>renderBG());
+new MutationObserver(()=>renderBG()).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
+
+/* ---------- experiments ---------- */
+const EXPS=[
+ {t:'La ley 1/r del alambre',d:'Pon la sonda a 2 cm del alambre y anota |B|. Arrástrala a 4 cm sobre el eje x: el campo debe ser la mitad.',s:{cfg:'wire',I:10,probe:[.02,0],dB:false}},
+ {t:'Corrientes paralelas y opuestas',d:'Con I = I₂ busca el punto de campo nulo entre los alambres. Luego pon I₂ negativa: entre ellos el campo se duplica.',s:{cfg:'two',I:10,I2:10,d:8,probe:[0,0]}},
+ {t:'Construye B sumando dB',d:'Se divide la espira en 12 trozos y se suman sus aportes en el centro. Observa cómo la cadena de flechas apunta a lo largo del eje.',s:{cfg:'loop',I:10,R:4,N:12,dB:true,probe:[0,0]},go:1},
+ {t:'De espira a solenoide',d:'Empieza con 3 vueltas y sube N hasta 40. El campo interior se vuelve uniforme y se acerca a μ₀nI.',s:{cfg:'sol',Nt:3,Ls:12,R:3,probe:[0,0]}},
+ {t:'¿Cuántos trozos hacen falta?',d:'Con N = 4 la suma del segmento falla. Sube N y mira en la gráfica cómo el error cae rápidamente.',s:{cfg:'seg',N:4,dB:true,Lseg:10,probe:[0,.02]}},
+ {t:'Media espira',d:'Arco de 180° con la sonda en el centro: el campo es la mitad que el de una espira completa del mismo radio. Compáralo con θ = 360°.',s:{cfg:'arc',arc:180,R:4,probe:[0,0]}}
+];
+$('#exps').innerHTML=EXPS.map((x,i)=>`<div class="exp"><h4>${x.t}</h4><p>${x.d}</p><button class="btn pri" data-e="${i}">Probar en el simulador</button></div>`).join('');
+document.querySelectorAll('[data-e]').forEach(b=>b.onclick=()=>{const x=EXPS[+b.dataset.e];S={...JSON.parse(JSON.stringify(DEF)),...JSON.parse(JSON.stringify(x.s))};showTab('sim');syncUI();rebuild(false);if(x.go)setTimeout(startStep,400)});
+
+/* ---------- tour ---------- */
+const TOUR=[['#lesson','Lo más fácil es seguir las lecciones: cada una explica una idea, dice qué hacer y qué deberías ver. Avanza con «Siguiente lección».'],['#cfgSec','Empieza aquí: elige la forma del conductor. Cada tarjeta es un caso de los libros.'],['#params','Ajusta corriente y geometría con los deslizadores. El círculo «?» explica cada uno.'],['#layers','Enciende o apaga capas: mapa de color, vectores, líneas de campo, corriente y elementos dB. El botón rojo suma los dB uno a uno.'],['#stage','El lienzo. Arrastra la sonda P de cobre para medir en cualquier punto; la flecha azul es B. Pasa el ratón para ver |B| en cada punto y usa la rueda para hacer zoom.'],['#readout','Aquí se leen los números: |B| medido, la fórmula del libro con tus valores, la diferencia y la convergencia de la suma Σ dB.']];
+let ti=0;function tour(i){ti=i;const el=$(TOUR[i][0]);el.scrollIntoView({block:'nearest'});const r=el.getBoundingClientRect(),h=$('#tour .hole'),b=$('#tour .bub');$('#tour').style.display='block';Object.assign(h.style,{left:r.left-6+'px',top:r.top-6+'px',width:r.width+12+'px',height:r.height+12+'px'});b.querySelector('p').textContent=`${i+1}/${TOUR.length} · ${TOUR[i][1]}`;$('#tNext').textContent=i===TOUR.length-1?'Terminar':'Siguiente';
+ const bw=Math.min(330,innerWidth*.9);let x=r.right+16,y=r.top;if(x+bw>innerWidth){x=Math.max(8,Math.min(innerWidth-bw-8,r.left));y=r.bottom+14;if(y+150>innerHeight)y=Math.max(8,r.top-160)}b.style.left=x+'px';b.style.top=Math.max(8,Math.min(innerHeight-170,y))+'px'}
+$('#tourBtn').onclick=()=>{showTab('sim');setTimeout(()=>tour(0),60)};
+$('#tNext').onclick=()=>ti<TOUR.length-1?tour(ti+1):$('#tour').style.display='none';
+$('#tSkip').onclick=()=>$('#tour').style.display='none';
+
+/* ---------- lessons ---------- */
+const LES=[
+ {t:'¿Qué vamos a ver?',x:'Todo cable que lleva corriente eléctrica crea a su alrededor un campo magnético. No se ve, pero mueve las brújulas. Este simulador lo hace visible. El círculo de cobre del centro es un cable visto de frente, como si saliera de la pantalla hacia ti.',do:'Fíjate en el círculo de cobre con un punto ⊙: el punto quiere decir que la corriente sale hacia ti.',see:'Círculos azules que giran alrededor del cable: son las líneas del campo magnético.',s:{cfg:'wire',I:10,probe:[.03,.02]}},
+ {t:'Regla de la mano derecha',x:'El campo siempre da vueltas alrededor de la corriente. Para saber hacia qué lado, apunta el pulgar de la mano derecha en el sentido de la corriente: tus dedos se curvan como el campo.',do:'Mueve el deslizador «Corriente I» de la izquierda hasta un valor negativo.',see:'El cable cambia a ⊗ (la corriente entra en la pantalla) y las líneas azules giran al revés.',s:{cfg:'wire',I:10,probe:[.03,.02]}},
+ {t:'Más lejos, más débil',x:'El campo de un cable recto es B = μ₀I/(2πr). La r está abajo: cuanto más lejos estés, más débil será el campo.',do:'Arrastra la sonda P (el punto de cobre con cruz) de 2 cm a 4 cm por la línea horizontal y mira el cuadro «En palabras sencillas».',see:'Al doble de distancia, el campo baja a la mitad. Por eso decimos que B es proporcional a 1/r.',s:{cfg:'wire',I:10,probe:[.02,0]}},
+ {t:'Más corriente, más campo',x:'La corriente I está arriba en la fórmula: si duplicas la corriente, duplicas el campo.',do:'Sin mover la sonda, sube «Corriente I» de 10 A a 20 A.',see:'El número de |B| se duplica y el mapa se vuelve más intenso.',s:{cfg:'wire',I:10,probe:[.03,0]}},
+ {t:'Dos cables: los campos se suman',x:'Si hay dos cables, el campo en cada punto es la suma de los dos campos como flechas (superposición). Las flechas pueden reforzarse o anularse.',do:'Mira el punto medio entre los cables. Después pon «Corriente I₂» en −10 A.',see:'Con corrientes iguales, el centro queda vacío (campo cero). Con corrientes opuestas, el centro es la zona más fuerte.',s:{cfg:'two',I:10,I2:10,d:8,probe:[0,0]}},
+ {t:'La idea de Biot y Savart',x:'Esta es la ley: cada pedacito del cable (ds) aporta un poquito de campo (dB) al punto P. Los trozos cercanos aportan mucho y los lejanos poco. El campo total es la suma de todos los aportes.',do:'Pulsa el botón rojo «Sumar los dB paso a paso» y mira la barra que crece junto a P.',see:'Los trozos se van iluminando uno por uno. Los del centro, más cerca de P, son los que más hacen crecer la barra.',s:{cfg:'seg',Lseg:12,N:12,dB:true,probe:[0,.02]},go:1},
+ {t:'Una espira es un imán',x:'Si doblamos el cable en forma de anillo, todos los trozos empujan el campo hacia el mismo lado en el centro. Vemos el anillo cortado por la mitad: arriba ⊙ y abajo ⊗.',do:'Mueve la sonda por la línea horizontal (el eje) y compara con la «Fórmula del libro».',see:'Todas las líneas pasan por dentro del anillo, como en un imán. En el eje la fórmula coincide con la medida (etiqueta verde).',s:{cfg:'loop',R:4,I:10,probe:[0,0]}},
+ {t:'Solenoide: un electroimán',x:'Si apilas muchas espiras obtienes un solenoide, la base de los electroimanes, los timbres y los motores.',do:'Sube el deslizador «Vueltas N» de 4 hasta 40.',see:'Dentro, las líneas se vuelven rectas y paralelas: el campo es uniforme y vale casi μ₀nI. Fuera es muy débil.',s:{cfg:'sol',Nt:4,Ls:12,R:3,I:10,probe:[0,0]}},
+ {t:'¡Ahora explora tú!',x:'Ya conoces las ideas principales. Prueba los seis conductores de la izquierda, mueve la sonda y cambia los valores. En «3 · Qué se dibuja» puedes encender o apagar capas.',do:'Elige el «Arco» y pon la sonda en el centro: compara θ = 180° con θ = 360°.',see:'Media vuelta da la mitad del campo de una vuelta completa: B = μ₀Iθ/(4πR).',s:{cfg:'arc',arc:180,R:4,probe:[0,0]}}
+];
+let li=0;
+function lesson(i){li=Math.max(0,Math.min(LES.length-1,i));const L=LES[li];
+ $('#lNum').textContent=`Lección ${li+1} de ${LES.length}`;$('#lT').textContent=L.t;$('#lX').textContent=L.x;$('#lDo').textContent=L.do;$('#lSee').textContent=L.see;
+ $('#lDots').innerHTML=LES.map((_,j)=>`<i class="${j<=li?'on':''}" data-j="${j}" title="Lección ${j+1}"></i>`).join('');
+ document.querySelectorAll('#lDots i').forEach(d=>d.onclick=()=>lesson(+d.dataset.j));
+ $('#lPrev').disabled=li===0;$('#lNext').textContent=li===LES.length-1?'Volver al inicio ↺':'Siguiente lección →';
+ stopStep();S={...JSON.parse(JSON.stringify(DEF)),...JSON.parse(JSON.stringify(L.s))};syncUI();rebuild(false);if(L.go)setTimeout(startStep,600)}
+$('#lPrev').onclick=()=>lesson(li-1);$('#lNext').onclick=()=>lesson(li===LES.length-1?0:li+1);
+
+lesson(0);resize();
+}
+</script>
+</body>
+</html>
